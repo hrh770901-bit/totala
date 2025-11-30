@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>라이프 키퍼(Life Keeper) 프로젝트 대시보드</title>
+    
+    <!-- Tailwind CSS (스타일링 프레임워크) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js (차트 라이브러리) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation"></script>
+    
+    <!-- FontAwesome (아이콘) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Google Fonts (노토 산스 KR) -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+
+    <!-- 스타일 정의 -->
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #fafaf9; /* Stone-50 */
+            color: #44403c; /* Stone-700 */
+        }
+        /* 차트 컨테이너 반응형 설정 */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+        }
+        /* 아코디언 애니메이션 */
+        .accordion-content {
+            transition: max-height 0.3s ease-out;
+            overflow: hidden;
+            max-height: 0;
+        }
+        .accordion-content.open {
+            max-height: 1000px; 
+        }
+        
+        /* 마인드맵 노드 카드 스타일 */
+        .node-card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 10;
+        }
+        .node-card:hover {
+            transform: translateY(-4px);
+        }
+        .node-card.active {
+            transform: scale(1.05);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            border-width: 2px;
+        }
+        
+        /* 페이드 인 애니메이션 */
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translate3d(0, 20px, 0); }
+            to { opacity: 1; transform: translate3d(0, 0, 0); }
+        }
+        .animate-fade-in-up {
+            animation: fadeInUp 0.5s ease-out forwards;
+        }
+        
+        /* 목표 카드 클릭 효과 */
+        .goal-card {
+            transition: all 0.2s ease-in-out;
+        }
+        .goal-card.selected {
+            background-color: #f0fdf4; /* 선택 시 밝은 초록/인디고 배경 */
+            border-color: #4ade80;
+            transform: scale(1.02);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen">
+
+    <!-- 상단 내비게이션 바 -->
+    <nav class="bg-stone-800 text-stone-100 shadow-lg sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <!-- 로고 영역 -->
+                <div class="flex items-center cursor-pointer" onclick="navTo('dashboard')">
+                    <i class="fas fa-heart-pulse text-rose-400 text-2xl mr-3"></i>
+                    <span class="font-bold text-xl tracking-wide ml-1">라이프 키퍼</span>
+                </div>
+                <!-- 데스크탑 메뉴 -->
+                <div class="hidden md:block">
+                    <div class="ml-10 flex items-baseline space-x-4">
+                        <button onclick="navTo('dashboard')" id="nav-dashboard" class="nav-item bg-stone-900 text-white px-3 py-2 rounded-md text-sm font-medium transition">대시보드</button>
+                        <button onclick="navTo('curriculum')" id="nav-curriculum" class="nav-item text-stone-300 hover:bg-stone-700 px-3 py-2 rounded-md text-sm font-medium transition">교육과정 마인드맵</button>
+                        <button onclick="navTo('resources')" id="nav-resources" class="nav-item text-stone-300 hover:bg-stone-700 px-3 py-2 rounded-md text-sm font-medium transition">자료실</button>
+                    </div>
+                </div>
+                <!-- 모바일 메뉴 아이콘 -->
+                <div class="md:hidden">
+                    <button onclick="navTo('dashboard')" class="text-stone-300 hover:text-white mr-4" title="대시보드로 이동">
+                        <i class="fas fa-home text-lg"></i>
+                    </button>
+                    <button onclick="alert('PC 환경에 최적화된 대시보드입니다.')" class="text-stone-300">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 메인 콘텐츠 영역 -->
+    <main id="app-container" class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+        <!-- 자바스크립트에 의해 화면이 이곳에 주입됩니다 -->
+    </main>
+
+    <!-- 푸터 -->
+    <footer class="bg-stone-200 mt-auto py-6">
+        <div class="max-w-7xl mx-auto px-4 text-center text-stone-500 text-sm">
+            <p>5학년 보건 지도서 기반 프로젝트 재구성</p>
+            <p class="mt-2">핵심 가치: 자아존중감 | 생명 보호 | 건강한 선택 | 존중과 안전</p>
+        </div>
+    </footer>
+
+    <!-- 애플리케이션 로직 -->
+    <script>
+        // --- 데이터 저장소 (Data Store) ---
+        const projectData = {
+            overview: {
+                title: "나, 너, 그리고 생명을 지키는 힘",
+                goals: [
+                    { icon: "fa-user-shield", title: "자아존중감", desc: "나의 가치 발견 및 긍정적 자아상 확립", relatedPhase: 1 },
+                    { icon: "fa-heart-pulse", title: "생명 보호", desc: "위급 상황에서 생명을 구하는 능력 함양", relatedPhase: 2 },
+                    { icon: "fa-hand-paper", title: "건강한 선택", desc: "유해 약물 거절 및 폭력 예방", relatedPhase: 3 }
+                ],
+                selDistribution: [5, 4, 3, 5], 
+                phaseDistribution: [5, 4, 3, 5]
+            },
+            phases: [
+                {
+                    id: 1,
+                    title: "1단계: 나를 사랑하는 힘",
+                    subtitle: "Inner Power",
+                    color: "text-amber-700",
+                    borderColor: "border-amber-400",
+                    bg: "bg-amber-50",
+                    icon: "fa-seedling",
+                    desc: "자아존중감, 감정 조절, 스트레스 관리",
+                    sessions: [
+                        { seq: 1, title: "건강, 몸과 마음의 하모니", sel: "건강의 삼각형 그리기", book: "프레드릭 (레오 리오니)", detail: "WHO 건강의 정의(신체/정신/사회)를 이해하고 균형 잡힌 건강 상태를 점검합니다." },
+                        { seq: 2, title: "세상에 하나뿐인 '나'", sel: "강점 보물찾기", book: "너는 특별하단다 (맥스 루케이도)", detail: "나의 강점을 찾고 긍정 선언문을 작성하여 자존감을 높입니다." },
+                        { seq: 3, title: "내 마음의 날씨 읽기", sel: "감정 신호등", book: "소피가 화나면... (몰리 뱅)", detail: "사춘기 감정 기복을 이해하고 건강하게 표현하는 법을 연습합니다." },
+                        { seq: 4, title: "스트레스, 너는 누구니?", sel: "스트레스 날리기", book: "가슴이 콕콕 (하마다 케이코)", detail: "스트레스의 긍정/부정적 측면을 이해하고 나만의 해소법을 찾습니다." },
+                        { seq: 5, title: "변화하는 내 모습 긍정하기", sel: "성장 축하 카드", book: "털 (소복이)", detail: "사춘기 신체 변화를 성장의 자연스러운 과정으로 받아들입니다." }
+                    ]
+                },
+                {
+                    id: 2,
+                    title: "2단계: 생명을 살리는 힘",
+                    subtitle: "Saving Life",
+                    color: "text-rose-700",
+                    borderColor: "border-rose-400",
+                    bg: "bg-rose-50",
+                    icon: "fa-heartbeat",
+                    desc: "심폐소생술, 하임리히법, 골든타임",
+                    sessions: [
+                        { seq: 6, title: "4분의 기적, 골든타임", sel: "생명 지킴이 서약", book: "심장이 뛴다는 건 (김화요)", detail: "응급상황 인식 및 119 신고 요령, 방관하지 않는 용기를 배웁니다." },
+                        { seq: 7, title: "목에 무언가 걸렸어요! (하임리히법)", sel: "실전! 하임리히", book: "슈퍼 히어로의 똥 닦는 법 (안영은)", detail: "기도 폐쇄 증상을 알고 모형을 통해 하임리히법 위치를 익힙니다." },
+                        { seq: 8, title: "두 손의 기적 (CPR 1 - 가슴압박)", sel: "리듬에 맞춰 쿵쿵", book: "고래를 삼킨 바다 (김지혜)", detail: "정확한 가슴 압박 위치와 속도(100-120bpm)를 실습합니다." },
+                        { seq: 9, title: "생명을 깨우는 전기 (CPR 2 - AED)", sel: "팀 레스큐(Team Rescue)", book: "팥죽 할멈과 호랑이 (협력 강조)", detail: "AED 사용법을 익히고 팀을 이루어 구조 시뮬레이션을 진행합니다." }
+                    ]
+                },
+                {
+                    id: 3,
+                    title: "3단계: 유혹을 이기는 힘",
+                    subtitle: "Healthy Choice",
+                    color: "text-emerald-700",
+                    borderColor: "border-emerald-400",
+                    bg: "bg-emerald-50",
+                    icon: "fa-shield-virus",
+                    desc: "흡연 예방, 거절 기술, 약물 오남용",
+                    sessions: [
+                        { seq: 10, title: "호기심이 부른 위험", sel: "뇌 구조 그리기", book: "줄무늬가 생겼어요 (데이빗 섀논)", detail: "약물이 뇌와 성장기에 미치는 악영향을 탐구합니다." },
+                        { seq: 11, title: "거절의 고수 (또래 압력 대처)", sel: "역할극: 나는 내 몸을 지켜", book: "싫다고 말해도 괜찮아 (이성은)", detail: "관계를 해치지 않고 단호하게 거절하는 기술을 연습합니다." },
+                        { seq: 12, title: "미디어 리터러시와 건강", sel: "팩트 체크 광고 만들기", book: "스마트폰을 공짜로 드립니다 (토미 웅거러)", detail: "미디어 속 유해 물질 미화 장면을 비판적으로 분석합니다." }
+                    ]
+                },
+                {
+                    id: 4,
+                    title: "4단계: 우리를 잇는 힘",
+                    subtitle: "Respect & Safety",
+                    color: "text-sky-700",
+                    borderColor: "border-sky-400",
+                    bg: "bg-sky-50",
+                    icon: "fa-people-arrows",
+                    desc: "성인지, 성폭력/학폭 예방, 평화",
+                    sessions: [
+                        { seq: 13, title: "너와 나의 보이지 않는 선", sel: "경계 존중 게임", book: "동의 (레이첼 브라이언)", detail: "물리적/심리적 경계와 동의(Consent)의 의미를 배웁니다." },
+                        { seq: 14, title: "편견 없는 우리", sel: "직업과 색깔엔 성별이 없어요", book: "종이 봉지 공주 (로버트 먼치)", detail: "성 고정관념을 깨고 나다움과 다양성을 존중합니다." },
+                        { seq: 15, title: "장난과 폭력의 차이", sel: "입장 바꿔 생각하기", book: "양파의 왕따 일기 (문선이)", detail: "장난과 폭력의 기준을 명확히 알고 방어자의 태도를 기릅니다." },
+                        { seq: 16, title: "디지털 세상의 안전지킴이", sel: "디지털 에티켓 캠페인", book: "수상한 아이디 (박현숙)", detail: "디지털 성범죄 유형을 알고 증거 수집 및 신고법을 익힙니다." },
+                        { seq: 17, title: "라이프 키퍼 수료식", sel: "라이프 키퍼 선언", book: "미스 럼피우스 (바버라 쿠니)", detail: "프로젝트를 총정리하고 생명 지킴이로서의 다짐을 선언합니다." }
+                    ]
+                }
+            ],
+            tips: [
+                "자아존중감 우선 원칙: 모든 교육의 기초는 '나를 사랑하는 마음'입니다.",
+                "실습 중심: CPR, 하임리히법은 반드시 교구를 활용해 몸이 기억하게 합니다.",
+                "안전한 교실: 개인적 경험 강요 금지, 비밀 보장 소통 창구 마련.",
+                "협력적 분위기: 비난하지 않고 경청하는 Ground Rule 수립."
+            ]
+        };
+
+        // --- 상태 관리 (State Management) ---
+        let currentState = {
+            view: 'dashboard',
+            activePhaseId: 1
+        };
+
+        // --- 핵심 함수 (Core Functions) ---
+        
+        function init() {
+            navTo('dashboard');
+        }
+
+        // 화면 전환 함수
+        function navTo(viewName) {
+            currentState.view = viewName;
+            
+            // 상단 메뉴 스타일 업데이트
+            document.querySelectorAll('.nav-item').forEach(el => {
+                if(el.id === `nav-${viewName}`) {
+                    el.classList.add('bg-stone-900', 'text-white');
+                    el.classList.remove('text-stone-300', 'hover:bg-stone-700');
+                } else {
+                    el.classList.remove('bg-stone-900', 'text-white');
+                    el.classList.add('text-stone-300', 'hover:bg-stone-700');
+                }
+            });
+
+            const appContainer = document.getElementById('app-container');
+            appContainer.innerHTML = ''; // 기존 내용 지우기
+
+            // 화면별 렌더링 호출
+            if (viewName === 'dashboard') {
+                renderDashboard(appContainer);
+                renderDashboardCharts();
+            } else if (viewName === 'curriculum') {
+                renderCurriculumMap(appContainer); // 마인드맵 렌더링
+                renderPhaseVisual(currentState.activePhaseId); // 선택된 단계의 시각 자료 렌더링
+            } else if (viewName === 'resources') {
+                renderResources(appContainer);
+            }
+        }
+
+        // --- 뷰 렌더링 (View Rendering) ---
+
+        // 1. 대시보드 뷰
+        function renderDashboard(container) {
+            const overview = projectData.overview;
+            
+            let html = `
+                <div class="space-y-8 animate-fade-in-up">
+                    <!-- 헤더 -->
+                    <div class="text-center py-10 bg-white rounded-2xl shadow-sm border border-stone-100">
+                        <h1 class="text-3xl md:text-4xl font-bold text-stone-800 mb-4">${overview.title}</h1>
+                        <p class="text-lg text-stone-600 max-w-2xl mx-auto">
+                            자아존중감을 기반으로 생명 존중과 안전, 그리고 공동체의 가치를 배우는<br>
+                            초등학교 5학년 맞춤형 보건 프로젝트입니다.
+                        </p>
+                        <div class="flex justify-center gap-4 mt-8">
+                            <div class="bg-amber-100 text-amber-800 px-4 py-2 rounded-full font-semibold text-sm"><i class="fas fa-school mr-2"></i>5학년</div>
+                            <div class="bg-stone-100 text-stone-800 px-4 py-2 rounded-full font-semibold text-sm"><i class="fas fa-list-ol mr-2"></i>총 17차시</div>
+                            <div class="bg-rose-100 text-rose-800 px-4 py-2 rounded-full font-semibold text-sm"><i class="fas fa-users mr-2"></i>SEL 기반</div>
+                        </div>
+                    </div>
+
+                    <!-- 핵심 목표 그리드 (클릭 가능) -->
+                    <div>
+                        <div class="flex items-center justify-between mb-4 px-2">
+                             <h2 class="text-xl font-bold text-stone-700"><i class="fas fa-bullseye mr-2 text-indigo-500"></i>프로젝트 핵심 목표</h2>
+                             <span class="text-sm text-stone-400">카드를 클릭하여 관련 수업을 확인하세요</span>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            ${overview.goals.map((goal, index) => `
+                                <div onclick="selectDashboardGoal(${index})" id="goal-card-${index}" 
+                                    class="goal-card cursor-pointer bg-white p-6 rounded-xl shadow-sm border border-stone-100 hover:shadow-md transition select-none">
+                                    <div class="flex items-center gap-4 mb-4">
+                                        <div class="w-12 h-12 rounded-full bg-stone-100 flex items-center justify-center text-stone-700 text-xl shadow-inner">
+                                            <i class="fas ${goal.icon}"></i>
+                                        </div>
+                                        <h3 class="text-xl font-bold text-stone-800">${goal.title}</h3>
+                                    </div>
+                                    <p class="text-stone-600 text-sm leading-relaxed">${goal.desc}</p>
+                                    <div class="mt-4 text-xs font-bold text-indigo-400 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
+                                        클릭하여 수업 보기 <i class="fas fa-chevron-down ml-1"></i>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+
+                        <!-- 목표 상세 내용이 동적으로 나타나는 구역 -->
+                        <div id="goal-details-section" class="hidden mt-6 bg-stone-50 rounded-xl p-6 border border-stone-200 shadow-inner animate-fade-in-up">
+                            <!-- JS에 의해 내용 주입 -->
+                        </div>
+                    </div>
+
+                    <!-- 데이터 분석 차트 -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-8">
+                        <div class="bg-white p-6 rounded-xl shadow-sm border border-stone-100">
+                            <h3 class="text-lg font-bold text-stone-700 mb-4 border-l-4 border-rose-400 pl-3">SEL 핵심 역량 분포</h3>
+                            <div class="chart-container">
+                                <canvas id="selRadarChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="bg-white p-6 rounded-xl shadow-sm border border-stone-100">
+                            <h3 class="text-lg font-bold text-stone-700 mb-4 border-l-4 border-amber-400 pl-3">교육과정 구성 비율</h3>
+                            <div class="chart-container">
+                                <canvas id="phaseDoughnutChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            container.innerHTML = html;
+        }
+
+        // 대시보드 목표 카드 선택 시 동작 함수
+        function selectDashboardGoal(index) {
+            // 1. 카드 UI 피드백 (선택된 카드 강조)
+            [0, 1, 2].forEach(i => {
+                const card = document.getElementById(`goal-card-${i}`);
+                if(i === index) {
+                    card.classList.add('selected', 'ring-2', 'ring-indigo-400', 'bg-indigo-50');
+                    card.classList.remove('bg-white');
+                    card.querySelector('.rounded-full').classList.add('bg-white', 'text-indigo-600');
+                    card.querySelector('.rounded-full').classList.remove('bg-stone-100', 'text-stone-700');
+                } else {
+                    card.classList.remove('selected', 'ring-2', 'ring-indigo-400', 'bg-indigo-50');
+                    card.classList.add('bg-white');
+                    card.querySelector('.rounded-full').classList.remove('bg-white', 'text-indigo-600');
+                    card.querySelector('.rounded-full').classList.add('bg-stone-100', 'text-stone-700');
+                }
+            });
+
+            // 2. 데이터 매핑 (0->1단계, 1->2단계, 2->3단계)
+            const phaseId = index + 1; 
+            const phase = projectData.phases.find(p => p.id === phaseId);
+            const goal = projectData.overview.goals[index];
+            
+            if(!phase) return;
+
+            // 3. 상세 내용 렌더링
+            const container = document.getElementById('goal-details-section');
+            container.classList.remove('hidden');
+            
+            // 애니메이션 재실행 트리거
+            container.classList.remove('animate-fade-in-up');
+            void container.offsetWidth; // reflow
+            container.classList.add('animate-fade-in-up');
+
+            container.innerHTML = `
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 pb-4 border-b border-stone-200">
+                     <div class="flex items-center gap-3">
+                         <span class="w-10 h-10 rounded-full ${phase.bg} ${phase.color} flex items-center justify-center shadow-sm">
+                            <i class="fas ${phase.icon} text-lg"></i>
+                         </span>
+                         <div>
+                             <h3 class="text-xl font-bold text-stone-800">
+                                <span class="text-indigo-600">[${goal.title}]</span> 관련 수업 목록
+                             </h3>
+                             <p class="text-sm text-stone-500">${phase.subtitle}: ${phase.desc}</p>
+                         </div>
+                     </div>
+                     <button onclick="switchPhase(${phaseId}); navTo('curriculum');" 
+                        class="whitespace-nowrap px-4 py-2 bg-white border border-indigo-200 text-indigo-600 rounded-lg text-sm font-bold hover:bg-indigo-50 hover:border-indigo-300 transition shadow-sm flex items-center gap-2">
+                        교육과정 맵으로 이동 <i class="fas fa-arrow-right"></i>
+                     </button>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    ${phase.sessions.map(s => `
+                        <div class="bg-white p-4 rounded-xl border border-stone-200 shadow-sm flex flex-col hover:border-indigo-200 transition">
+                            <div class="flex justify-between items-start mb-2">
+                                <span class="font-bold text-stone-600 text-xs bg-stone-100 px-2 py-1 rounded border border-stone-200">
+                                    ${s.seq}차시
+                                </span>
+                                <span class="text-xs font-medium text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full border border-indigo-100">
+                                    <i class="fas fa-star mr-1"></i>${s.sel}
+                                </span>
+                            </div>
+                            <h4 class="font-bold text-stone-800 mb-2 text-lg">${s.title}</h4>
+                            <p class="text-sm text-stone-500 mt-auto leading-relaxed border-t border-stone-50 pt-2">${s.detail}</p>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        // 2. 교육과정 마인드맵 렌더러
+        function renderCurriculumMap(container) {
+            const activePhase = projectData.phases.find(p => p.id === currentState.activePhaseId);
+            
+            let html = `
+                <div class="flex flex-col items-center w-full animate-fade-in-up">
+                    
+                    <!-- 뒤로 가기 버튼 -->
+                    <div class="w-full flex justify-start mb-2 md:mb-0">
+                        <button onclick="navTo('dashboard')" class="flex items-center gap-2 text-stone-500 hover:text-stone-800 font-medium transition px-3 py-2 rounded-lg hover:bg-stone-100">
+                            <i class="fas fa-arrow-left"></i> 첫 페이지(대시보드)로 돌아가기
+                        </button>
+                    </div>
+
+                    <div class="mb-6 text-center">
+                         <h2 class="text-2xl font-bold text-stone-800">교육과정 마인드맵</h2>
+                         <p class="text-stone-500 text-sm mt-1">각 단계(Node)를 클릭하여 상세 내용과 연결된 개념을 확인하세요.</p>
+                    </div>
+
+                    <!-- 마인드맵 시각화 구조 -->
+                    <div class="relative w-full max-w-5xl mb-8 flex flex-col items-center">
+                        
+                        <!-- 루트 노드 (프로젝트 제목) -->
+                        <div class="z-20 bg-stone-800 text-white px-8 py-3 rounded-full shadow-lg font-bold text-lg mb-0 cursor-default border-4 border-stone-200">
+                            라이프 키퍼 프로젝트
+                        </div>
+
+                        <!-- 수직 연결선 -->
+                        <div class="h-8 w-1 bg-stone-300 mb-0 z-0"></div>
+
+                        <!-- 수평 연결선 및 자식 노드들 -->
+                        <div class="relative w-full px-4 sm:px-12">
+                            <!-- 가로 선 -->
+                            <div class="absolute top-0 left-[12.5%] right-[12.5%] h-6 border-t-2 border-x-2 border-stone-300 rounded-t-xl -z-10"></div>
+                            
+                            <!-- 단계별 노드 그리드 -->
+                            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-8 pt-6">
+                                ${projectData.phases.map(p => `
+                                    <div class="flex flex-col items-center group relative">
+                                        <!-- 노드 연결 수직선 -->
+                                        <div class="absolute -top-6 left-1/2 -ml-0.5 w-0.5 h-6 bg-stone-300"></div>
+                                        
+                                        <!-- 노드 카드 버튼 -->
+                                        <button onclick="switchPhase(${p.id})" 
+                                            class="node-card w-full bg-white p-4 rounded-xl shadow-sm border ${currentState.activePhaseId === p.id ? `${p.borderColor} ring-2 ring-offset-2 ring-${p.borderColor.split('-')[1]}` : 'border-stone-200 hover:border-stone-400'} flex flex-col items-center text-center h-full">
+                                            
+                                            <div class="w-10 h-10 rounded-full ${p.bg} ${p.color} flex items-center justify-center mb-3 text-lg shadow-inner">
+                                                <i class="fas ${p.icon}"></i>
+                                            </div>
+                                            <div class="text-xs font-bold text-stone-400 uppercase tracking-wider mb-1">${p.subtitle}</div>
+                                            <div class="font-bold text-stone-800 leading-tight">${p.title.split(':')[0]}</div>
+                                            <div class="text-xs text-stone-500 mt-2 hidden sm:block">${p.desc}</div>
+                                            
+                                            <!-- 활성 상태 표시 화살표 -->
+                                            ${currentState.activePhaseId === p.id ? `
+                                                <div class="absolute -bottom-2 left-1/2 -ml-2 w-4 h-4 bg-white border-b border-r border-stone-200 transform rotate-45 z-30"></div>
+                                            ` : ''}
+                                        </button>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 상세 내용 패널 (마인드맵과 연결됨) -->
+                    <div class="w-full bg-white rounded-2xl shadow-xl border border-stone-200 overflow-hidden animate-fade-in-up" style="animation-delay: 0.1s;">
+                        <!-- 헤더 -->
+                        <div class="p-6 md:p-8 ${activePhase.bg} border-b border-${activePhase.borderColor.split('-')[1]}-200 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                            <div>
+                                <div class="flex items-center gap-3 mb-2">
+                                    <span class="bg-white px-3 py-1 rounded-full text-xs font-bold border shadow-sm ${activePhase.color} border-${activePhase.borderColor.split('-')[1]}-200">선택된 단계</span>
+                                    <h3 class="text-2xl md:text-3xl font-bold ${activePhase.color}">${activePhase.title}</h3>
+                                </div>
+                                <p class="text-stone-700 font-medium opacity-90">${activePhase.desc}</p>
+                            </div>
+                        </div>
+
+                        <!-- 내용 그리드 -->
+                        <div class="grid grid-cols-1 lg:grid-cols-5 divide-y lg:divide-y-0 lg:divide-x divide-stone-100">
+                            
+                            <!-- 왼쪽: 차시별 목록 (아코디언) -->
+                            <div class="lg:col-span-3 p-6 bg-white">
+                                <h4 class="font-bold text-stone-400 text-xs uppercase mb-4 tracking-widest">
+                                    <i class="fas fa-list-ul mr-2"></i>차시별 상세 지도 계획
+                                </h4>
+                                <div class="space-y-3">
+                                    ${activePhase.sessions.map(session => `
+                                        <div class="border border-stone-200 rounded-lg bg-stone-50 overflow-hidden transition-all hover:border-stone-300">
+                                            <button onclick="toggleAccordion('session-${session.seq}')" class="w-full flex items-center justify-between p-4 text-left focus:outline-none">
+                                                <div class="flex items-center gap-4">
+                                                    <span class="w-8 h-8 rounded-full bg-white border border-stone-200 text-stone-600 flex items-center justify-center font-bold text-sm shadow-sm">${session.seq}</span>
+                                                    <div>
+                                                        <span class="font-bold text-stone-800 block">${session.title}</span>
+                                                    </div>
+                                                </div>
+                                                <i class="fas fa-chevron-down text-stone-400 transition-transform duration-300" id="icon-session-${session.seq}"></i>
+                                            </button>
+                                            <div id="session-${session.seq}" class="accordion-content bg-white border-t border-stone-100">
+                                                <div class="p-5 text-sm text-stone-600 space-y-3">
+                                                    <p class="leading-relaxed"><strong class="text-stone-900">🎯 학습 목표:</strong> ${session.detail}</p>
+                                                    <div class="flex flex-wrap gap-2">
+                                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-100 text-indigo-800">
+                                                            <i class="fas fa-star mr-1"></i> SEL: ${session.sel}
+                                                        </span>
+                                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-teal-100 text-teal-800">
+                                                            <i class="fas fa-book mr-1"></i> 도서: ${session.book}
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+
+                            <!-- 오른쪽: 핵심 개념 시각화 (Canvas) -->
+                            <div class="lg:col-span-2 p-6 bg-stone-50/50 flex flex-col">
+                                <h4 class="font-bold text-stone-400 text-xs uppercase mb-4 tracking-widest">
+                                    <i class="fas fa-eye mr-2"></i>핵심 개념 시각화
+                                </h4>
+                                <div id="phase-visual-container" class="bg-white rounded-xl shadow-sm border border-stone-200 p-6 flex-grow flex flex-col items-center justify-center relative min-h-[350px]">
+                                    <!-- JS로 시각 자료 주입 -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            container.innerHTML = html;
+        }
+
+        // 3. 자료실 렌더러
+        function renderResources(container) {
+            let html = `
+                <div class="space-y-8 animate-fade-in-up">
+                    <div class="w-full flex justify-start mb-2 md:mb-0">
+                        <button onclick="navTo('dashboard')" class="flex items-center gap-2 text-stone-500 hover:text-stone-800 font-medium transition px-3 py-2 rounded-lg hover:bg-stone-100">
+                            <i class="fas fa-arrow-left"></i> 첫 페이지(대시보드)로 돌아가기
+                        </button>
+                    </div>
+
+                    <div class="bg-white p-8 rounded-2xl shadow-sm border border-stone-100">
+                        <h2 class="text-2xl font-bold text-stone-800 mb-2">자료실 & 팁</h2>
+                        <p class="text-stone-600">프로젝트 운영을 위한 핵심 교수-학습 팁과 단계별 추천 도서 목록입니다.</p>
+                    </div>
+                    <div class="bg-amber-50 p-6 rounded-xl border border-amber-100">
+                        <h3 class="text-lg font-bold text-amber-800 mb-4"><i class="fas fa-lightbulb mr-2"></i>교수-학습 핵심 팁</h3>
+                        <ul class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            ${projectData.tips.map(tip => `
+                                <li class="flex items-start bg-white p-4 rounded-lg shadow-sm">
+                                    <i class="fas fa-check-circle text-amber-500 mt-1 mr-3"></i>
+                                    <span class="text-stone-700 text-sm">${tip}</span>
+                                </li>
+                            `).join('')}
+                        </ul>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-stone-100 overflow-hidden">
+                        <h3 class="text-lg font-bold text-stone-700 mb-4">전체 그림책 연계 도서 목록</h3>
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full text-sm text-left">
+                                <thead class="bg-stone-100 text-stone-600 font-bold uppercase">
+                                    <tr>
+                                        <th class="px-6 py-3">단계</th>
+                                        <th class="px-6 py-3">차시</th>
+                                        <th class="px-6 py-3">도서명 (저자)</th>
+                                        <th class="px-6 py-3">활용 포인트</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-stone-100">
+                                    ${getAllBooks().map(book => `
+                                        <tr class="hover:bg-stone-50 transition">
+                                            <td class="px-6 py-4 font-medium text-stone-800 whitespace-nowrap">${book.phase}</td>
+                                            <td class="px-6 py-4 text-stone-500 whitespace-nowrap">${book.session}</td>
+                                            <td class="px-6 py-4 font-bold text-stone-700">${book.title}</td>
+                                            <td class="px-6 py-4 text-stone-600">${book.point}</td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            `;
+            container.innerHTML = html;
+        }
+
+        // --- 보조 함수 (Helper Functions) ---
+
+        function switchPhase(phaseId) {
+            if (currentState.activePhaseId === phaseId) return;
+            currentState.activePhaseId = phaseId;
+            renderCurriculumMap(document.getElementById('app-container'));
+            renderPhaseVisual(phaseId);
+        }
+
+        function toggleAccordion(id) {
+            const content = document.getElementById(id);
+            const icon = document.getElementById(`icon-${id}`);
+            if (content.classList.contains('open')) {
+                content.classList.remove('open');
+                icon.style.transform = 'rotate(0deg)';
+            } else {
+                // 다른 아코디언 닫기
+                document.querySelectorAll('.accordion-content.open').forEach(el => {
+                    if(el.id !== id) {
+                        el.classList.remove('open');
+                        const otherIcon = document.getElementById(`icon-${el.id.split('session-')[1]}`);
+                        if(otherIcon) otherIcon.style.transform = 'rotate(0deg)';
+                    }
+                });
+                
+                content.classList.add('open');
+                icon.style.transform = 'rotate(180deg)';
+            }
+        }
+
+        function getAllBooks() {
+            return [
+                {phase: "1단계", session: "1차시", title: "프레드릭 (레오 리오니)", point: "마음의 양식과 사회적 건강의 의미 토론"},
+                {phase: "1단계", session: "2차시", title: "너는 특별하단다 (맥스 루케이도)", point: "타인의 평가보다 소중한 자아 가치 확인"},
+                {phase: "1단계", session: "3차시", title: "소피가 화나면... (몰리 뱅)", point: "감정 조절 과정의 시각적 이해"},
+                {phase: "1단계", session: "5차시", title: "털 (소복이)", point: "사춘기 신체 변화를 유쾌하게 수용"},
+                {phase: "2단계", session: "6~9차시", title: "심장이 뛴다는 건 (김화요)", point: "심장의 과학적/감정적 역할 이해 및 동기부여"},
+                {phase: "2단계", session: "6~9차시", title: "100만 번 산 고양이 (사노 요코)", point: "생명의 유한함과 사랑의 의미 토론"},
+                {phase: "3단계", session: "10차시", title: "줄무늬가 생겼어요 (데이빗 섀논)", point: "타인 시선 의식(또래 압력)과 자아 상실 경고"},
+                {phase: "3단계", session: "12차시", title: "스마트폰을 공짜로 드립니다 (토미 웅거러)", point: "미디어의 화려함 뒤에 숨은 대가 풍자"},
+                {phase: "4단계", session: "13차시", title: "동의 (레이첼 브라이언)", point: "경계와 동의 개념의 명확한 이해"},
+                {phase: "4단계", session: "14차시", title: "종이 봉지 공주 (로버트 먼치)", point: "성 고정관념 타파 및 주체성 확립"}
+            ];
+        }
+
+        // --- 차트 및 시각화 렌더링 로직 ---
+
+        function renderDashboardCharts() {
+            const ctxRadar = document.getElementById('selRadarChart').getContext('2d');
+            new Chart(ctxRadar, {
+                type: 'radar',
+                data: {
+                    labels: ['자기인식', '자기관리', '사회적 인식', '대인관계 기술', '책임있는 결정'],
+                    datasets: [{
+                        label: '프로젝트 연계 강도',
+                        data: [5, 4, 4, 3, 4],
+                        fill: true,
+                        backgroundColor: 'rgba(251, 113, 133, 0.2)',
+                        borderColor: 'rgb(251, 113, 133)',
+                        pointBackgroundColor: 'rgb(251, 113, 133)',
+                        pointBorderColor: '#fff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: { r: { suggestedMin: 0, suggestedMax: 5 } }
+                }
+            });
+
+            const ctxDoughnut = document.getElementById('phaseDoughnutChart').getContext('2d');
+            new Chart(ctxDoughnut, {
+                type: 'doughnut',
+                data: {
+                    labels: ['1단계: 나 (5차시)', '2단계: 생명 (4차시)', '3단계: 선택 (3차시)', '4단계: 우리 (5차시)'],
+                    datasets: [{
+                        data: projectData.overview.phaseDistribution,
+                        backgroundColor: ['rgba(245, 158, 11, 0.8)', 'rgba(225, 29, 72, 0.8)', 'rgba(16, 185, 129, 0.8)', 'rgba(14, 165, 233, 0.8)'],
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            });
+        }
+
+        function renderPhaseVisual(phaseId) {
+            const container = document.getElementById('phase-visual-container');
+            container.innerHTML = ''; 
+
+            if (phaseId === 1) {
+                // 1단계: 건강 삼각형 (Canvas)
+                const canvas = document.createElement('canvas');
+                container.innerHTML = `
+                    <h5 class="text-lg font-bold text-amber-700 mb-2">건강의 삼각형</h5>
+                    <p class="text-xs text-stone-500 mb-4 text-center">세 요소(신체, 사회, 정신)의 균형</p>
+                    <div class="chart-container" style="height: 250px;"></div>
+                `;
+                const chartWrapper = container.querySelector('.chart-container');
+                chartWrapper.appendChild(canvas);
+
+                const ctx = canvas.getContext('2d');
+                const drawTriangle = () => {
+                    const w = chartWrapper.offsetWidth;
+                    const h = chartWrapper.offsetHeight;
+                    canvas.width = w;
+                    canvas.height = h;
+                    ctx.clearRect(0,0,w,h);
+                    
+                    const p1 = {x: w/2, y: 30};
+                    const p2 = {x: w*0.15, y: h-30};
+                    const p3 = {x: w*0.85, y: h-30};
+
+                    ctx.beginPath();
+                    ctx.moveTo(p1.x, p1.y);
+                    ctx.lineTo(p2.x, p2.y);
+                    ctx.lineTo(p3.x, p3.y);
+                    ctx.closePath();
+                    ctx.strokeStyle = '#d97706';
+                    ctx.lineWidth = 3;
+                    ctx.stroke();
+                    ctx.fillStyle = 'rgba(253, 230, 138, 0.4)';
+                    ctx.fill();
+
+                    ctx.fillStyle = '#44403c';
+                    ctx.font = 'bold 13px "Noto Sans KR"';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('신체', p2.x, p2.y + 20);
+                    ctx.fillText('사회', p3.x, p3.y + 20);
+                    ctx.fillText('정신', p1.x, p1.y - 10);
+                };
+                drawTriangle();
+                window.addEventListener('resize', drawTriangle);
+
+            } else if (phaseId === 2) {
+                // 2단계: 골든타임 그래프 (Chart.js)
+                container.innerHTML = `
+                    <h5 class="text-lg font-bold text-rose-700 mb-2">골든타임 (4분)</h5>
+                    <p class="text-xs text-stone-500 mb-4 text-center">4분 경과 시 생존율 급감</p>
+                    <div class="chart-container" style="height: 250px;">
+                        <canvas id="goldenTimeChart"></canvas>
+                    </div>
+                `;
+                const ctx = document.getElementById('goldenTimeChart').getContext('2d');
+                new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: ['0분', '1분', '2분', '3분', '4분', '5분', '6분', '10분'],
+                        datasets: [{
+                            label: '생존율 (%)',
+                            data: [100, 95, 90, 75, 50, 25, 10, 0],
+                            borderColor: 'rgb(225, 29, 72)',
+                            backgroundColor: 'rgba(225, 29, 72, 0.1)',
+                            fill: true,
+                            tension: 0.4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: { y: { beginAtZero: true, max: 100 } },
+                        plugins: {
+                            annotation: {
+                                annotations: {
+                                    line1: {
+                                        type: 'line',
+                                        xMin: 4, xMax: 4,
+                                        borderColor: 'black', borderWidth: 2,
+                                        borderDash: [6, 6],
+                                        label: { content: '뇌손상 시작', enabled: true, position: 'start' }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+
+            } else if (phaseId === 3) {
+                // 3단계: 샌드위치 화법 (HTML)
+                container.innerHTML = `
+                    <h5 class="text-lg font-bold text-emerald-700 mb-2">샌드위치 거절법</h5>
+                    <div class="w-full max-w-xs mx-auto space-y-2 mt-4">
+                        <div class="bg-amber-200 p-3 rounded-t-xl border border-amber-300 text-center shadow-sm">
+                            <span class="block text-xs font-bold text-amber-800 uppercase">Step 1. 공감</span>
+                            <p class="text-sm text-stone-700">"초대해줘서 고마워"</p>
+                        </div>
+                        <div class="bg-red-400 p-4 mx-2 border border-red-500 text-center shadow-md text-white">
+                            <span class="block text-xs font-bold text-red-100 uppercase">Step 2. 거절</span>
+                            <p class="text-sm font-bold">"하지만 담배는 안 피울래"</p>
+                        </div>
+                        <div class="bg-amber-200 p-3 rounded-b-xl border border-amber-300 text-center shadow-sm">
+                            <span class="block text-xs font-bold text-amber-800 uppercase">Step 3. 대안</span>
+                            <p class="text-sm text-stone-700">"대신 떡볶이 먹으러 가자"</p>
+                        </div>
+                    </div>
+                `;
+
+            } else if (phaseId === 4) {
+                // 4단계: 장난 vs 폭력 (HTML)
+                container.innerHTML = `
+                    <h5 class="text-lg font-bold text-sky-700 mb-2">장난 vs 폭력</h5>
+                    <div class="grid grid-cols-2 gap-3 w-full max-w-sm mt-4">
+                        <div class="bg-emerald-50 border border-emerald-200 rounded-lg p-3 text-center">
+                            <div class="text-3xl mb-1">😄</div>
+                            <h6 class="font-bold text-emerald-700 text-sm">장난</h6>
+                            <p class="text-xs text-stone-500 mt-1">둘 다 웃음<br>멈춤 가능</p>
+                        </div>
+                        <div class="bg-rose-50 border border-rose-200 rounded-lg p-3 text-center">
+                            <div class="text-3xl mb-1">💔</div>
+                            <h6 class="font-bold text-rose-700 text-sm">폭력</h6>
+                            <p class="text-xs text-stone-500 mt-1">혼자만 웃음<br>계속함</p>
+                        </div>
+                    </div>
+                    <div class="mt-4 text-center text-xs text-stone-400">
+                        * 상대방이 싫어하면 즉시 멈춰야 합니다.
+                    </div>
+                `;
+            }
+        }
+
+        // 앱 초기화
+        window.addEventListener('DOMContentLoaded', init);
+
+    </script>
+</body>
+</html>
